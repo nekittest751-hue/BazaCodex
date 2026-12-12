@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BazaCodex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { sans: ['Onest','system-ui','sans-serif'], mono: ['"JetBrains Mono"','ui-monospace','monospace'] },
+  colors: { baza: { DEFAULT: '#8b7bff', soft: '#b3a8ff', warm: '#ff8a6b' }, neon: '#3dffd0' }
+}}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #080a10; color: #e8e9f0; font-family: 'Onest', system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; }
+  .sel, textarea, input { user-select: text; }
+  * { scrollbar-width: none; } *::-webkit-scrollbar { display: none; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid rgba(139,123,255,.65); outline-offset: 1px; }
+
+  .glass { background: rgba(255,255,255,.05); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 32px rgba(0,0,0,.35); }
+  .glass2 { background: rgba(255,255,255,.09); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 12px 40px rgba(0,0,0,.45); }
+
+  .scene::before, .scene::after { content: ''; position: fixed; z-index: -1; border-radius: 9999px; filter: blur(110px); animation: drift 22s ease-in-out infinite; }
+  .scene::before { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: rgba(139,123,255,.26); }
+  .scene::after { width: 38vw; height: 38vw; right: -10vw; bottom: -16vw; background: rgba(61,255,208,.12); animation-delay: -9s; }
+  @keyframes drift { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(3%,-4%,0) } }
+  @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+  @keyframes blink { 50% { opacity: 0 } }
+  .msg { animation: pop .2s ease-out; }
+  .running { background: linear-gradient(90deg,#8b8fa3 30%,#fff 50%,#8b8fa3 70%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2.2s linear infinite; }
+
+  /* markdown */
+  .md { font-size: 15px; line-height: 1.7; color: rgba(255,255,255,.9); overflow-wrap: anywhere; }
+  .md > *:first-child { margin-top: 0 } .md > *:last-child { margin-bottom: 0 }
+  .md p, .md ul, .md ol, .md blockquote, .md table { margin: .55em 0 }
+  .md ul { list-style: disc; padding-left: 1.3em } .md ol { list-style: decimal; padding-left: 1.3em } .md li { margin: .2em 0 }
+  .md h1, .md h2, .md h3 { font-weight: 600; margin: 1em 0 .4em; line-height: 1.3 } .md h1 { font-size: 1.3em } .md h2 { font-size: 1.15em } .md h3 { font-size: 1.05em }
+  .md a { color: #b3a8ff; text-decoration: underline }
+  .md blockquote { border-left: 3px solid rgba(139,123,255,.5); padding-left: .9em; color: rgba(255,255,255,.65) }
+  .md table { border-collapse: collapse; display: block; overflow-x: auto } .md th, .md td { border: 1px solid rgba(255,255,255,.12); padding: .35em .7em } .md th { background: rgba(255,255,255,.06) }
+  .md :not(pre) > code { font-family: 'JetBrains Mono', monospace; font-size: 13px; background: rgba(255,255,255,.1); padding: .12em .4em; border-radius: 6px }
+  .codeblock { margin: .8em 0; border: 1px solid rgba(255,255,255,.10); border-radius: 16px; background: rgba(0,0,0,.4); overflow: hidden }
+  .codehead { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; font-size: 12px; color: rgba(255,255,255,.45); border-bottom: 1px solid rgba(255,255,255,.10); font-family: 'JetBrains Mono', monospace }
+  .codehead button { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 6px; color: inherit } .codehead button:hover { color: #fff }
+  .codeblock pre { margin: 0; overflow-x: auto } .codeblock code.hljs { background: transparent; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6 }
+
+  /* Matrix log */
+  #log { position: relative; height: 132px; overflow-y: auto; padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.55; background: rgba(0,14,11,.62); border: 1px solid rgba(61,255,208,.22); border-radius: 16px; box-shadow: inset 0 0 28px rgba(61,255,208,.07); text-shadow: 0 0 8px currentColor; }
+  #logWrap { position: relative; }
+  #logWrap::after { content: ''; position: absolute; inset: 0; border-radius: 16px; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  .ll { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ll.INFO { color: #3dffd0 } .ll.OK { color: #39ff88 } .ll.RUN { color: #5cc8ff } .ll.ERR { color: #ff5c7a } .ll.SYS { color: #7f8a99 }
+  .cur { display: inline-block; width: .6em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; animation: blink 1s steps(1) infinite; }
+
+  /* Плавающая сфера */
+  #orb { position: fixed; right: 22px; bottom: 22px; width: 54px; height: 54px; border-radius: 50%; z-index: 30; pointer-events: none; --c: 70,130,255;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(var(--c),.95) 36%, rgba(var(--c),.4) 70%);
+    box-shadow: 0 0 20px 5px rgba(var(--c),.55), 0 0 56px 16px rgba(var(--c),.25); transition: box-shadow .5s, filter .5s; animation: breathe 4.5s ease-in-out infinite; }
+  #orb.thinking { --c: 90,170,255; animation: think 1s ease-in-out infinite; }
+  #orb.success { --c: 57,255,136; animation: breathe 3s ease-in-out infinite; }
+  #orb.error { --c: 255,77,109; animation: think 1.6s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+  @keyframes think { 0%,100% { transform: scale(.94); filter: brightness(.9) } 50% { transform: scale(1.22); filter: brightness(1.35) } }
+  @media (max-width: 767px) { #orb { bottom: 168px; right: 14px; width: 40px; height: 40px } }
+  @media (prefers-reduced-motion: reduce) { .scene::before, .scene::after, #orb, .running, .msg, .cur { animation: none !important } }
+</style>
+</head>
+<body class="scene">
+
+<div class="flex h-full flex-col gap-3 p-3">
+  <header class="glass flex items-center gap-3 rounded-2xl px-4 py-2.5">
+    <div class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-baza to-neon text-sm font-bold text-[#080a10]">B</div>
+    <span class="text-[15px] font-semibold tracking-tight">BazaCodex</span>
+    <span id="conn" class="ml-1 h-2 w-2 rounded-full bg-white/25" title="Нет соединения"></span>
+    <div class="flex-1"></div>
+    <div class="flex rounded-xl bg-white/5 p-0.5 text-xs md:hidden" role="tablist">
+      <button id="tabChat" role="tab" class="rounded-lg px-3 py-1.5">Чат</button>
+      <button id="tabMap" role="tab" class="rounded-lg px-3 py-1.5">Файлы</button>
+    </div>
+    <button id="newChat" class="glass2 flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm transition hover:bg-white/[.14]">＋ <span class="hidden sm:inline">Новый чат</span></button>
+  </header>
+
+  <div class="grid min-h-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_440px]">
+    <!-- Чат -->
+    <section id="chatCol" class="glass flex min-h-0 min-w-0 flex-col rounded-3xl">
+      <div id="chat" class="flex-1 overflow-y-auto px-4 py-5 md:px-6">
+        <div id="msgs" class="sel mx-auto flex max-w-3xl flex-col gap-5"></div>
+      </div>
+
+      <div class="mx-auto w-full max-w-3xl px-4 md:px-6">
+        <div id="logWrap" class="mb-2.5"><div id="log" aria-live="off" aria-label="Журнал действий ИИ"></div></div>
+        <div class="glass2 flex items-end gap-2 rounded-3xl p-2">
+          <textarea id="input" rows="1" placeholder="Опишите задачу..." class="max-h-[180px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] outline-none placeholder:text-white/30"></textarea>
+          <button id="sendBtn" class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-baza text-lg text-[#080a10] transition hover:bg-baza-soft disabled:opacity-30">↑</button>
+        </div>
+      </div>
+
+      <div class="mx-auto mb-3 mt-2.5 flex w-full max-w-3xl items-center gap-3 px-4 text-xs md:px-6">
+        <div class="relative">
+          <button id="modelBtn" class="flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-white/80 transition hover:bg-white/10" aria-haspopup="listbox"></button>
+          <ul id="modelMenu" role="listbox" class="glass2 absolute bottom-full left-0 mb-2 hidden w-60 rounded-2xl bg-[#10121a]/90 p-1.5"></ul>
+        </div>
+        <div class="flex min-w-0 flex-1 items-center gap-2.5" title="Заполнение контекста">
+          <div id="ctxTrack" class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Контекст" aria-valuemin="0" aria-valuemax="100"><div id="ctxBar" class="h-full rounded-full bg-baza transition-all duration-500" style="width:0%"></div></div>
+          <span id="ctxTxt" class="whitespace-nowrap tabular-nums text-white/55">0%</span>
+        </div>
+        <span id="cost" class="tabular-nums text-white/70" title="Примерные расходы">$0.000</span>
+      </div>
+    </section>
+
+    <!-- Карта файлов -->
+    <section id="mapCol" class="glass hidden min-h-0 min-w-0 flex-col rounded-3xl md:flex">
+      <div class="flex items-center justify-between px-5 pt-4 text-sm">
+        <span class="font-medium">Карта файлов</span>
+        <span id="mapCount" class="text-xs text-white/40">0 файлов</span>
+      </div>
+      <div id="mmWrap" class="relative m-3 mt-2 min-h-0 flex-1 overflow-hidden rounded-2xl bg-black/25">
+        <canvas id="mm" class="absolute inset-0 h-full w-full"></canvas>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="orb" class="idle" role="status" aria-label="ИИ ожидает" title="ИИ ожидает"></div>
+
+<!-- Модальное окно -->
+<div id="modal" class="fixed inset-0 z-50 hidden place-items-center bg-black/55 p-3 backdrop-blur-sm">
+  <div id="modalBox" role="dialog" aria-modal="true" class="glass2 flex max-h-[88vh] w-[min(480px,94vw)] flex-col rounded-3xl bg-[#10121a]/75 p-5">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 id="modalTitle" class="truncate font-mono text-sm font-semibold"></h2>
+      <div class="flex shrink-0 items-center gap-1"><button id="modalCopy" class="hidden rounded-lg px-2 py-1 text-xs text-white/55 hover:text-white">Copy</button><button id="modalClose" aria-label="Закрыть" class="rounded-lg px-2 py-1 text-white/55 hover:text-white">✕</button></div>
+    </div>
+    <div id="modalBody" class="min-h-0 flex-1 overflow-auto"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+// ---------- состояние ----------
+const LS = 'bazacodex-web-v1';
+let S = { session: rid(), messages: [], model: 'llama-3.3-70b', cost: 0, ctx: 0, pt: 0, ct: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { /* битые данные */ }
+if (!/^[A-Za-z0-9_-]{8,64}$/.test(S.session)) S.session = rid();
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { /* квота */ } };
+let INFO = { models: [{ key: 'llama-3.3-70b', ctx: 131072 }, { key: 'qwen-3-32b', ctx: 131072 }, { key: 'gpt-oss-120b', ctx: 131072 }], needsPassword: false, hasKey: true };
+let PW = sessionStorage.getItem('baza-pw') || '';
+let ws = null, streaming = false, cur = null, liveEl = null, raf = 0, orbTimer = 0;
+save();
+
+// ---------- сфера ИИ ----------
+function setOrb(state, label) {
+  const o = $('#orb');
+  o.className = state;
+  const t = label || { idle: 'ИИ ожидает', thinking: 'ИИ думает...', success: 'Готово', error: 'Ошибка' }[state];
+  o.setAttribute('aria-label', t); o.title = t;
+  clearTimeout(orbTimer);
+  if (state === 'success' || state === 'error') orbTimer = setTimeout(() => setOrb('idle'), 6000);
+}
+
+// ---------- Matrix log ----------
+const LOG = { q: [], cur: null, busy: false };
+function logPush(level, text) {
+  const clean = String(text).replace(/\s+/g, ' ').slice(0, 220);
+  LOG.q.push({ level, text: `[${level}] ${clean}` });
+  if (!LOG.busy) { LOG.busy = true; requestAnimationFrame(logTick); }
+}
+function logTick() {
+  const box = $('#log');
+  if (!LOG.cur) {
+    const it = LOG.q.shift();
+    if (!it) { LOG.busy = false; return; }
+    const row = document.createElement('div'); row.className = 'll ' + it.level;
+    const t = document.createElement('span'), c = document.createElement('span'); c.className = 'cur';
+    row.append(t, c); box.appendChild(row);
+    while (box.children.length > 150) box.removeChild(box.firstChild);
+    LOG.cur = { t, c, text: it.text, i: 0 };
+  }
+  const c = LOG.cur, speed = reduceMotion ? 9999 : 2 + Math.min(40, LOG.q.length * 5);
+  c.i = Math.min(c.text.length, c.i + speed);
+  c.t.textContent = c.text.slice(0, c.i);
+  box.scrollTop = box.scrollHeight;
+  if (c.i >= c.text.length) { c.c.remove(); LOG.cur = null; }
+  requestAnimationFrame(logTick);
+}
+
+// ---------- markdown ----------
+marked.setOptions({ gfm: true });
+const md = (t) => DOMPurify.sanitize(marked.parse(t || ''));
+function enhance(root) {
+  root.querySelectorAll('pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    if (!code || pre.parentElement.classList.contains('codeblock')) return;
+    const lang = (code.className.match(/language-([\w+-]+)/) || [])[1] || 'text';
+    try { hljs.highlightElement(code); } catch (e) { /* неизвестный язык */ }
+    const wrap = document.createElement('div'); wrap.className = 'codeblock';
+    wrap.innerHTML = `<div class="codehead"><span>${esc(lang)}</span><button data-copy type="button">Copy</button></div>`;
+    pre.replaceWith(wrap); wrap.appendChild(pre);
+  });
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  await copyText(b.closest('.codeblock').querySelector('code').innerText);
+  b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+});
+
+// ---------- сообщения ----------
+function toolLabel(t, a) {
+  const p = a.path || '';
+  switch (t) {
+    case 'list_dir': return ['📂', `Просмотр ${p || 'папки'}...`];
+    case 'read_file': return ['🔍', `Чтение файла ${p}...`];
+    case 'write_file': return ['📝', `Запись ${p}`];
+    case 'update_file': return ['✏️', `Обновление ${p}`];
+    case 'delete_file': return ['🗑️', `Удаление ${p}`];
+    default: return ['⚙️', `Инструмент ${t}...`];
+  }
+}
+function toolChip(p) {
+  const [icon, text] = toolLabel(p.tool, p.args || {});
+  const st = p.status === 'done' ? '<span class="text-emerald-400">✓</span>' : p.status === 'error' ? '<span class="text-baza-warm">✕</span>' : '';
+  return `<div class="glass inline-flex max-w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm"><span>${icon}</span><span class="truncate font-mono text-[13px] ${p.status === 'running' ? 'running' : 'text-white/60'}">${esc(text)}</span>${st}</div>`;
+}
+function assistantHTML(m) {
+  return m.parts.map((p) => p.type === 'text' ? `<div class="md">${md(p.text)}</div>` : `<div class="my-1.5 flex">${toolChip(p)}</div>`).join('') || '<div class="md text-white/40">…</div>';
+}
+function messageEl(m) {
+  const el = document.createElement('div');
+  el.className = `msg flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`;
+  if (m.role === 'user') {
+    el.innerHTML = `<div class="glass2 max-w-[80%] rounded-3xl rounded-br-lg px-4 py-2.5"><p class="whitespace-pre-wrap text-[15px] leading-relaxed">${esc(m.text)}</p></div>`;
+  } else {
+    el.innerHTML = `<div class="body w-full max-w-[90%]">${assistantHTML(m)}</div>`; enhance(el);
+  }
+  return el;
+}
+const EXAMPLES = ['Создай простой todo-лист на HTML, CSS и JS', 'Покажи, какие файлы есть в проекте, и опиши их', 'Напиши на Python скрипт для подсчёта слов в файле'];
+function renderChat() {
+  const box = $('#msgs'); box.innerHTML = '';
+  if (!S.messages.length) {
+    box.innerHTML = `<div class="grid place-items-center pt-[8vh] text-center"><div>
+      <div class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-baza to-neon text-xl font-bold text-[#080a10]">B</div>
+      <h1 class="text-xl font-semibold tracking-tight">Что собираем сегодня?</h1>
+      <p class="mt-1.5 text-sm text-white/45">Агент создаёт и правит файлы в своей папке — они появятся на карте справа.</p>
+      <div class="mt-5 flex flex-col items-center gap-2">${EXAMPLES.map((x) => `<button data-ex="${esc(x)}" class="glass rounded-xl px-3.5 py-2 text-sm text-white/70 transition hover:text-white">${esc(x)}</button>`).join('')}</div>
+      ${INFO.hasKey ? '' : '<p class="mt-4 text-sm text-baza-warm">На сервере не задан GROQ_API_KEY</p>'}</div></div>`;
+  } else S.messages.forEach((m) => box.appendChild(messageEl(m)));
+  scrollDown(true);
+}
+function scrollDown(force) { const el = $('#chat'); if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 140) el.scrollTop = el.scrollHeight; }
+function repaintLive() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; if (!liveEl || !cur) return; liveEl.querySelector('.body').innerHTML = assistantHTML(cur); enhance(liveEl); scrollDown(false); });
+}
+function addText(t) {
+  const last = cur.parts[cur.parts.length - 1];
+  if (last && last.type === 'text') last.text += t; else cur.parts.push({ type: 'text', text: t });
+  repaintLive();
+}
+
+// ---------- панель модели ----------
+const modelInfo = () => INFO.models.find((m) => m.key === S.model) || INFO.models[0];
+function renderBar() {
+  const pct = Math.min(100, Math.max(0, S.ctx)), used = Math.round(pct / 100 * modelInfo().ctx);
+  $('#ctxBar').style.width = pct + '%';
+  $('#ctxBar').className = `h-full rounded-full transition-all duration-500 ${pct > 85 ? 'bg-baza-warm' : 'bg-baza'}`;
+  $('#ctxTrack').setAttribute('aria-valuenow', Math.round(pct));
+  $('#ctxTxt').textContent = `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}% · ${used >= 1000 ? (used / 1000).toFixed(1) + 'k' : used}`;
+  $('#cost').textContent = '$' + S.cost.toFixed(3);
+  $('#cost').title = `Всего токенов: вход ${S.pt}, выход ${S.ct}`;
+  $('#modelBtn').textContent = S.model + ' ▾';
+  $('#modelMenu').innerHTML = INFO.models.map((m) => `<li><button role="option" aria-selected="${m.key === S.model}" data-model="${m.key}" class="flex w-full items-center justify-between rounded-xl px-2.5 py-2 font-mono text-[12px] transition hover:bg-white/10">${esc(m.key)}${m.key === S.model ? '<span class="text-baza-soft">✓</span>' : ''}</button></li>`).join('');
+  const b = $('#sendBtn');
+  b.textContent = streaming ? '■' : '↑'; b.setAttribute('aria-label', streaming ? 'Остановить' : 'Отправить');
+  b.disabled = !streaming && !$('#input').value.trim();
+}
+
+// ---------- WebSocket ----------
+const wsUrl = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+function sendRaw(o) {
+  if (!ws || ws.readyState !== 1) return false;
+  ws.send(JSON.stringify({ ...o, session: S.session, password: PW }));
+  return true;
+}
+function setConn(on) { const c = $('#conn'); c.className = `ml-1 h-2 w-2 rounded-full ${on ? 'bg-neon shadow-[0_0_8px_#3dffd0]' : 'bg-white/25'}`; c.title = on ? 'Подключено' : 'Нет соединения'; }
+function connect() {
+  ws = new WebSocket(wsUrl());
+  ws.onopen = () => { setConn(true); sendRaw({ type: 'hello' }); };
+  ws.onclose = () => {
+    setConn(false);
+    if (streaming) { addText('\n\n⚠️ Соединение потеряно.'); finish(false); }
+    logPush('ERR', 'Соединение потеряно, переподключаюсь...');
+    setTimeout(connect, 1800);
+  };
+  ws.onerror = () => { /* onclose сам переподключит */ };
+  ws.onmessage = (ev) => { let e; try { e = JSON.parse(ev.data); } catch (err) { return; } onEvent(e); };
+}
+
+function onEvent(e) {
+  switch (e.type) {
+    case 'ready': logPush('OK', 'Соединение установлено.'); break;
+    case 'log': logPush(e.level || 'INFO', e.text); break;
+    case 'files': mmSync(e.files || []); break;
+    case 'file': showFile(e); break;
+    case 'token': if (cur) addText(e.content); break;
+    case 'tool_call': if (cur) { cur.parts.push({ type: 'tool', id: e.id, tool: e.tool, args: e.args, status: 'running' }); repaintLive(); } break;
+    case 'tool_result': {
+      if (cur) { const p = cur.parts.find((x) => x.id === e.id); if (p) p.status = e.ok ? 'done' : 'error'; repaintLive(); }
+      if (e.ok && e.path) mmFlash(e.path, e.action);
+      break;
+    }
+    case 'usage':
+      S.ctx = e.contextPct; S.cost += e.costUsd; S.pt += e.promptTokens; S.ct += e.completionTokens; save(); renderBar(); break;
+    case 'done': if (streaming) finish(true, e.stopped); break;
+    case 'error':
+      if (e.code === 'auth') { PW = ''; sessionStorage.removeItem('baza-pw'); askPassword(); }
+      if (streaming) { addText(`\n\n⚠️ ${e.message}`); finish(false); } else logPush('ERR', e.message);
+      break;
+    default: break;
+  }
+}
+
+function finish(ok, stopped) {
+  streaming = false;
+  if (cur) cur.parts.forEach((p) => { if (p.type === 'tool' && p.status === 'running') p.status = 'error'; });
+  if (liveEl && cur) { liveEl.querySelector('.body').innerHTML = assistantHTML(cur); enhance(liveEl); }
+  cur = null; liveEl = null; save(); renderBar();
+  if (stopped) setOrb('idle'); else setOrb(ok ? 'success' : 'error', ok ? 'Готово' : 'Ошибка');
+}
+
+function send() {
+  if (streaming) { sendRaw({ type: 'stop' }); return; }
+  const input = $('#input'), text = input.value.trim();
+  if (!text) return;
+  if (INFO.needsPassword && !PW) { askPassword(); return; }
+  if (!ws || ws.readyState !== 1) { logPush('ERR', 'Нет соединения с сервером.'); return; }
+  const bot = { role: 'assistant', parts: [] };
+  S.messages.push({ role: 'user', text }, bot);
+  const history = S.messages.filter((m) => m !== bot).map((m) => ({
+    role: m.role, content: m.role === 'user' ? m.text : m.parts.filter((p) => p.type === 'text').map((p) => p.text).join(''),
+  })).filter((m) => m.content);
+  input.value = ''; input.style.height = 'auto';
+  cur = bot; streaming = true; renderChat(); liveEl = $('#msgs').lastElementChild; repaintLive();
+  save(); renderBar(); setOrb('thinking');
+  logPush('INFO', 'Запрос отправлен.');
+  sendRaw({ type: 'prompt', model: S.model, messages: history });
+}
+
+// ---------- модальные окна ----------
+const EXT = { js: 'javascript', mjs: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', py: 'python', html: 'xml', htm: 'xml', svg: 'xml', xml: 'xml', css: 'css', json: 'json', md: 'markdown', sh: 'bash', yml: 'yaml', yaml: 'yaml', rs: 'rust', go: 'go', java: 'java', c: 'c', h: 'c', cpp: 'cpp', cs: 'csharp', rb: 'ruby', php: 'php', sql: 'sql', toml: 'ini', ini: 'ini' };
+let modalPath = null, modalText = '';
+function openModal(title, html, wide) {
+  $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html;
+  $('#modalBox').style.width = wide ? 'min(860px,94vw)' : 'min(420px,94vw)';
+  $('#modal').classList.remove('hidden'); $('#modal').classList.add('grid');
+}
+function closeModal() { $('#modal').classList.add('hidden'); $('#modal').classList.remove('grid'); $('#modalCopy').classList.add('hidden'); modalPath = null; }
+function openFile(path) {
+  modalPath = path; modalText = '';
+  openModal(path, '<p class="py-6 text-center text-sm text-white/45">Загрузка...</p>', true);
+  sendRaw({ type: 'read', path });
+}
+function showFile(e) {
+  if (e.path !== modalPath) return;
+  if (e.error) { $('#modalBody').innerHTML = `<p class="py-6 text-center text-sm text-baza-warm">${esc(e.error)}</p>`; return; }
+  modalText = e.content;
+  const lang = EXT[(e.path.split('.').pop() || '').toLowerCase()];
+  let html;
+  try { html = lang && hljs.getLanguage(lang) ? hljs.highlight(e.content, { language: lang }).value : hljs.highlightAuto(e.content).value; } catch (err) { html = esc(e.content); }
+  $('#modalBody').innerHTML = `<pre class="sel m-0 overflow-auto rounded-2xl border border-white/10 bg-black/40"><code class="hljs" style="background:transparent;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.6;display:block">${html || '<span class="text-white/40">(файл пуст)</span>'}</code></pre>`;
+  $('#modalCopy').classList.remove('hidden');
+}
+function askPassword() {
+  closeModal();
+  openModal('Вход', `<p class="mb-3 text-sm text-white/55">Введите пароль, который задан на сервере.</p>
+    <input id="pwInput" type="password" autocomplete="current-password" class="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm outline-none" placeholder="Пароль">
+    <button id="pwOk" class="mt-3 w-full rounded-xl bg-baza py-2.5 text-sm font-medium text-[#080a10] hover:bg-baza-soft">Войти</button>`);
+  const go = () => { PW = $('#pwInput').value; sessionStorage.setItem('baza-pw', PW); closeModal(); sendRaw({ type: 'hello' }); };
+  $('#pwOk').onclick = go;
+  $('#pwInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  setTimeout(() => $('#pwInput') && $('#pwInput').focus(), 50);
+}
+
+// ---------- карта файлов (canvas) ----------
+const mm = { nodes: new Map(), edges: [], parts: [], pend: {}, w: 0, h: 0, dpr: 1, hover: null };
+const mmCanvas = $('#mm'), mctx = mmCanvas.getContext('2d');
+const PCOL = { create: '57,255,136', update: '255,61,242', read: '77,225,255' };
+
+function mmNode(id, kind, label, path, parentId) {
+  let n = mm.nodes.get(id);
+  if (n) { n.dying = false; return n; }
+  const p = mm.nodes.get(parentId) || { x: mm.w / 2, y: mm.h / 2 };
+  n = { id, kind, label, path, x: p.x + (Math.random() - .5) * 50, y: p.y + (Math.random() - .5) * 50, vx: 0, vy: 0, size: 0, r: kind === 'file' ? 7 : kind === 'dir' ? 5 : 9, alpha: 0, dying: false, pt: null, pulseT: 0 };
+  if (kind === 'file') { const t = mm.pend[path]; delete mm.pend[path]; n.pt = t && PCOL[t] ? t : 'create'; n.pulseT = 0; }
+  mm.nodes.set(id, n);
+  return n;
+}
+function mmSync(files) {
+  const want = new Set(['root']), keys = new Set(), edges = [], byParent = new Map();
+  if (!mm.nodes.has('root')) { const r = mmNode('root', 'root', 'workspace', '', null); r.x = mm.w / 2; r.y = mm.h / 2; r.alpha = 1; }
+  const link = (a, b, k) => { const key = a + '|' + b; if (!keys.has(key)) { keys.add(key); edges.push([a, b, k]); } };
+  files.forEach((f) => {
+    const parts = f.path.split('/'); let parent = 'root';
+    for (let i = 0; i < parts.length - 1; i++) {
+      const dpath = parts.slice(0, i + 1).join('/'), id = 'dir:' + dpath;
+      mmNode(id, 'dir', parts[i], dpath, parent); want.add(id); link(parent, id, 'tree'); parent = id;
+    }
+    const fid = 'file:' + f.path, n = mmNode(fid, 'file', parts[parts.length - 1], f.path, parent);
+    n.size = f.size; want.add(fid); link(parent, fid, 'tree');
+    if (!byParent.has(parent)) byParent.set(parent, []);
+    byParent.get(parent).push(fid);
+  });
+  byParent.forEach((list) => {   // «нейросетевая» сетка между файлами одной папки
+    for (let i = 0; i < list.length - 1; i++) link(list[i], list[i + 1], 'mesh');
+    if (list.length > 2) link(list[list.length - 1], list[0], 'mesh');
+  });
+  mm.nodes.forEach((n, id) => { if (!want.has(id)) n.dying = true; });
+  mm.edges = edges;
+  const count = files.length;
+  $('#mapCount').textContent = `${count} ${count % 10 === 1 && count % 100 !== 11 ? 'файл' : (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) ? 'файла' : 'файлов'}`;
+}
+function mmFlash(path, action) {
+  const type = PCOL[action] ? action : null;
+  if (!type) return;
+  const n = mm.nodes.get('file:' + path);
+  if (n && !n.dying) { n.pt = type; n.pulseT = 0; } else mm.pend[path] = type;
+}
+
+function mmResize() {
+  const w = $('#mmWrap').clientWidth, h = $('#mmWrap').clientHeight;
+  if (!w || !h) return;
+  mm.dpr = Math.min(2, window.devicePixelRatio || 1);
+  mmCanvas.width = Math.round(w * mm.dpr); mmCanvas.height = Math.round(h * mm.dpr);
+  mm.w = w; mm.h = h;
+  const r = mm.nodes.get('root'); if (r) { r.x = w / 2; r.y = h / 2; }
+}
+new ResizeObserver(mmResize).observe($('#mmWrap'));
+
+function mmStep() {
+  const arr = [...mm.nodes.values()], cx = mm.w / 2, cy = mm.h / 2;
+  for (let i = 0; i < arr.length; i++) {
+    const a = arr[i];
+    for (let j = i + 1; j < arr.length; j++) {
+      const b = arr[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + .01;
+      if (d2 > 44000) continue;
+      const d = Math.sqrt(d2), f = 1700 / d2, fx = dx / d * f, fy = dy / d * f;
+      a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
+    }
+  }
+  for (const [ai, bi, k] of mm.edges) {
+    const a = mm.nodes.get(ai), b = mm.nodes.get(bi); if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + .01;
+    const rest = k === 'mesh' ? 120 : b.kind === 'file' ? 66 : 92, f = (d - rest) * (k === 'mesh' ? .006 : .02);
+    const fx = dx / d * f, fy = dy / d * f;
+    a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
+  }
+  for (const n of arr) {
+    if (n.kind === 'root') { n.x = cx; n.y = cy; n.vx = n.vy = 0; }
+    else {
+      n.vx += (cx - n.x) * .004; n.vy += (cy - n.y) * .004;
+      n.vx *= .82; n.vy *= .82; n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(24, Math.min(mm.w - 24, n.x)); n.y = Math.max(24, Math.min(mm.h - 24, n.y));
+    }
+    n.alpha += ((n.dying ? 0 : 1) - n.alpha) * .1;
+    if (n.dying && n.alpha < .03) mm.nodes.delete(n.id);
+  }
+}
+
+function mmDraw() {
+  const c = mctx; c.setTransform(mm.dpr, 0, 0, mm.dpr, 0, 0); c.clearRect(0, 0, mm.w, mm.h);
+  const files = [...mm.nodes.values()].filter((n) => n.kind === 'file' && !n.dying);
+  if (!files.length) {
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.font = '13px Onest, sans-serif'; c.textAlign = 'center';
+    c.fillText('Файлы появятся здесь', mm.w / 2, mm.h / 2 + 30);
+  }
+  c.lineWidth = 1;
+  for (const [ai, bi, k] of mm.edges) {
+    const a = mm.nodes.get(ai), b = mm.nodes.get(bi); if (!a || !b) continue;
+    const hot = (a.pt || b.pt) ? .55 : 0, al = Math.min(a.alpha, b.alpha);
+    c.strokeStyle = `rgba(${hot ? '61,255,208' : '139,123,255'},${(k === 'mesh' ? .13 : .26) * al + hot * al * .5})`;
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+  }
+  // бегущие по связям «импульсы»
+  if (!reduceMotion && mm.edges.length && mm.parts.length < 14 && Math.random() < .06) mm.parts.push({ e: Math.floor(Math.random() * mm.edges.length), t: 0, s: .008 + Math.random() * .012 });
+  mm.parts = mm.parts.filter((p) => { p.t += p.s; return p.t < 1 && mm.edges[p.e]; });
+  for (const p of mm.parts) {
+    const [ai, bi] = mm.edges[p.e], a = mm.nodes.get(ai), b = mm.nodes.get(bi); if (!a || !b) continue;
+    c.fillStyle = 'rgba(61,255,208,.85)'; c.shadowColor = '#3dffd0'; c.shadowBlur = 8;
+    c.beginPath(); c.arc(a.x + (b.x - a.x) * p.t, a.y + (b.y - a.y) * p.t, 1.8, 0, 6.283); c.fill();
+  }
+  c.shadowBlur = 0;
+  for (const n of mm.nodes.values()) {
+    const base = n.kind === 'file' ? '61,255,208' : n.kind === 'dir' ? '139,123,255' : '179,168,255';
+    let col = base, glow = 8, r = n.r + (n.kind === 'file' ? Math.min(5, Math.sqrt(n.size || 0) / 14) : 0);
+    if (n.pt) {
+      n.pulseT += reduceMotion ? 3 : .018;
+      if (n.pulseT >= 3) n.pt = null;
+      else {
+        col = PCOL[n.pt]; const ph = n.pulseT % 1, fade = 1 - n.pulseT / 3; glow = 10 + 22 * fade;
+        c.strokeStyle = `rgba(${col},${(1 - ph) * fade * .95})`; c.lineWidth = 2;
+        c.beginPath(); c.arc(n.x, n.y, r + 4 + ph * 34, 0, 6.283); c.stroke();
+      }
+    }
+    c.globalAlpha = n.alpha; c.shadowColor = `rgb(${col})`; c.shadowBlur = glow;
+    c.fillStyle = `rgba(${col},.92)`; c.beginPath(); c.arc(n.x, n.y, r, 0, 6.283); c.fill();
+    c.shadowBlur = 0;
+    if (n.kind !== 'root') {
+      c.fillStyle = 'rgba(225,232,240,.6)'; c.font = '10px "JetBrains Mono", monospace'; c.textAlign = 'center';
+      c.fillText(n.label.length > 16 ? n.label.slice(0, 15) + '…' : n.label, n.x, n.y + r + 12);
+    }
+    c.globalAlpha = 1;
+  }
+  const h = mm.hover && mm.nodes.get(mm.hover);
+  if (h) {
+    c.font = '11px "JetBrains Mono", monospace'; const t = h.path, w = c.measureText(t).width + 14;
+    const x = Math.max(4, Math.min(mm.w - w - 4, h.x - w / 2)), y = Math.max(4, h.y - h.r - 30);
+    c.fillStyle = 'rgba(10,14,20,.92)'; c.strokeStyle = 'rgba(61,255,208,.5)'; c.lineWidth = 1;
+    c.beginPath(); c.roundRect(x, y, w, 22, 8); c.fill(); c.stroke();
+    c.fillStyle = '#e8fff8'; c.textAlign = 'left'; c.fillText(t, x + 7, y + 15);
+  }
+}
+function mmLoop() { if (mm.w) { mmStep(); mmDraw(); } requestAnimationFrame(mmLoop); }
+function mmHit(ev) {
+  const r = mmCanvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  let best = null, bd = 1e9;
+  for (const n of mm.nodes.values()) {
+    if (n.kind !== 'file' || n.dying) continue;
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d < n.r + 9 && d < bd) { best = n; bd = d; }
+  }
+  return best;
+}
+mmCanvas.addEventListener('pointermove', (e) => { const n = mmHit(e); mm.hover = n ? n.id : null; mmCanvas.style.cursor = n ? 'pointer' : 'default'; });
+mmCanvas.addEventListener('pointerleave', () => { mm.hover = null; });
+mmCanvas.addEventListener('click', (e) => { const n = mmHit(e); if (n) openFile(n.path); });
+
+// ---------- события интерфейса ----------
+function showTab(map) {
+  $('#chatCol').classList.toggle('hidden', map); $('#mapCol').classList.toggle('hidden', !map);
+  $('#mapCol').classList.toggle('flex', map);
+  $('#tabChat').className = `rounded-lg px-3 py-1.5 ${map ? 'text-white/50' : 'bg-white/10'}`;
+  $('#tabMap').className = `rounded-lg px-3 py-1.5 ${map ? 'bg-white/10' : 'text-white/50'}`;
+  $('#tabChat').setAttribute('aria-selected', !map); $('#tabMap').setAttribute('aria-selected', map);
+  if (map) setTimeout(mmResize, 30);
+}
+matchMedia('(min-width: 768px)').addEventListener('change', (m) => {
+  if (m.matches) { $('#chatCol').classList.remove('hidden'); $('#mapCol').classList.remove('hidden'); $('#mapCol').classList.add('flex'); setTimeout(mmResize, 30); }
+  else showTab(false);
+});
+$('#tabChat').onclick = () => showTab(false);
+$('#tabMap').onclick = () => showTab(true);
+
+document.addEventListener('click', (e) => {
+  const t = e.target, mod = t.closest('[data-model]'), ex = t.closest('[data-ex]');
+  if (mod) { S.model = mod.dataset.model; save(); $('#modelMenu').classList.add('hidden'); renderBar(); }
+  else if (ex) { $('#input').value = ex.dataset.ex; $('#input').focus(); renderBar(); }
+  if (!t.closest('#modelBtn') && !t.closest('#modelMenu')) $('#modelMenu').classList.add('hidden');
+  if (t === $('#modal')) closeModal();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); $('#modelMenu').classList.add('hidden'); } });
+$('#modelBtn').onclick = () => $('#modelMenu').classList.toggle('hidden');
+$('#modalClose').onclick = closeModal;
+$('#modalCopy').onclick = async () => { await copyText(modalText); $('#modalCopy').textContent = 'Скопировано'; setTimeout(() => { $('#modalCopy').textContent = 'Copy'; }, 1500); };
+$('#sendBtn').onclick = send;
+$('#newChat').onclick = () => {
+  if (streaming) return;
+  S.messages = []; S.ctx = 0; save(); renderChat(); renderBar();
+  logPush('INFO', 'Новый чат. Файлы в рабочей папке сохранены.');
+};
+$('#input').addEventListener('input', (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 180) + 'px'; renderBar(); });
+$('#input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+
+// ---------- старт ----------
+(async function init() {
+  try {
+    const r = await fetch('/api/info');
+    INFO = await r.json();
+    if (!INFO.models.some((m) => m.key === S.model)) S.model = INFO.default;
+  } catch (e) { logPush('ERR', 'Не удалось получить настройки сервера.'); }
+  showTab(false);
+  if (matchMedia('(min-width: 768px)').matches) { $('#chatCol').classList.remove('hidden'); $('#mapCol').classList.remove('hidden'); $('#mapCol').classList.add('flex'); }
+  renderChat(); renderBar(); setOrb('idle'); requestAnimationFrame(mmLoop);
+  logPush('SYS', 'BazaCodex готов к работе.');
+  if (INFO.needsPassword && !PW) askPassword();
+  connect();
+})();
+</script>
+</body>
+</html>
